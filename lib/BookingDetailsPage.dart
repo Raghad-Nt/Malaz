@@ -1,6 +1,8 @@
 // pages/booking_details_page.dart
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
+import 'package:untitled3/main.dart';
 import 'package:untitled3/models/booking.dart';
 
 class BookingDetailsPage extends StatelessWidget {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:untitled3/BookingDetailsPage.dart';
+import 'package:untitled3/main.dart';
 import 'package:untitled3/models/booking.dart';
 
 class OwnerBookingsPage extends StatefulWidget {
@@ -16,6 +18,29 @@ class _OwnerBookingsPageState extends State<OwnerBookingsPage>
   List<Booking> confirmedBookings = [];
   bool isLoading = false;
 
+
+  void _checkForNewBookings(List<Booking> bookings) {
+    if (bookings.isNotEmpty) {
+      _showLocalNotification();
+    }
+  }
+
+  void _showLocalNotification() {
+    notifications.show(
+      0,
+      'New booking!',
+      'You have a new booking request',
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'booking_channel',
+          'Booking Requests',
+          importance: Importance.max,
+          priority: Priority.high,
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -26,18 +51,22 @@ class _OwnerBookingsPageState extends State<OwnerBookingsPage>
   Future<void> _loadBookings() async {
     setState(() => isLoading = true);
 
-    // ⚠️ هنا استبدلها باستدعاء API الحقيقي
-    // GET /api/bookings?status=pending
-    // GET /api/bookings?status=confirmed
-
     await Future.delayed(Duration(seconds: 1));
 
+    //  بيانات تجريبية (Mock)
+    final newPendingBookings = pendingBookings; // لاحقًا من API
+    final newConfirmedBookings = confirmedBookings;
+
+    // 🔔 تحقق من وجود طلبات جديدة
+    _checkForNewBookings(newPendingBookings);
+
     setState(() {
-      pendingBookings = []; // response pending
-      confirmedBookings = []; // response confirmed
+      pendingBookings = newPendingBookings;
+      confirmedBookings = newConfirmedBookings;
       isLoading = false;
     });
   }
+
 
   void _updateBookingStatus(int bookingId, String status) async {
     // PUT /api/bookings/{id}

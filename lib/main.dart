@@ -13,6 +13,22 @@ import 'theme_controller.dart';
 final FlutterLocalNotificationsPlugin notifications =
 FlutterLocalNotificationsPlugin();
 
+Future<void> getFCMToken() async {
+  FirebaseMessaging messaging = FirebaseMessaging.instance;
+
+  // الحصول على توكن FCM
+  String? token = await messaging.getToken();
+
+  if (token != null) {
+    print("FCM Token: $token");// يجب أن يظهر التوكن هنا في الكونسول
+    // يمكنك إرسال التوكن إلى الخادم أو تخزينه في قاعدة بيانات محلية
+
+    print("here you must find the token bro");
+
+  } else {
+    print("Failed to get FCM token");
+  }
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +36,9 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // الحصول على توكن FCM
+  await getFCMToken();
 
   // تهيئة الإشعارات
   const AndroidInitializationSettings androidSettings =
