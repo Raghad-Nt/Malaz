@@ -5,6 +5,8 @@ import 'package:untitled3/BookingDetailsPage.dart';
 import 'package:untitled3/main.dart';
 import 'package:untitled3/models/booking.dart';
 
+import 'BookingService.dart';
+
 class OwnerBookingsPage extends StatefulWidget {
   @override
   _OwnerBookingsPageState createState() => _OwnerBookingsPageState();
@@ -17,6 +19,7 @@ class _OwnerBookingsPageState extends State<OwnerBookingsPage>
   List<Booking> pendingBookings = [];
   List<Booking> confirmedBookings = [];
   bool isLoading = false;
+
 
 
   void _checkForNewBookings(List<Booking> bookings) {
@@ -48,35 +51,48 @@ class _OwnerBookingsPageState extends State<OwnerBookingsPage>
     _loadBookings();
   }
 
+  // داخل كلاس _OwnerBookingsPageState في ملف OwnerBookingPage.dart
+
   Future<void> _loadBookings() async {
     setState(() => isLoading = true);
 
-    await Future.delayed(Duration(seconds: 1));
+    try {
+      // 1. جلب الحجوزات من السيرفر
+      List<Booking> allBookings = await BookingService.getOwnerBookings();
 
-    //  بيانات تجريبية (Mock)
-    final newPendingBookings = pendingBookings; // لاحقًا من API
-    final newConfirmedBookings = confirmedBookings;
+      setState(() {
+        // 2. توزيع الحجوزات حسب الحالة
+        pendingBookings = allBookings.where((b) => b.status == 'pending' || b.status == 'pending_modification').toList();
+        confirmedBookings = allBookings.where((b) => b.status == 'confirmed').toList();
 
-    // 🔔 تحقق من وجود طلبات جديدة
-    _checkForNewBookings(newPendingBookings);
+        isLoading = false;
+      });
 
-    setState(() {
-      pendingBookings = newPendingBookings;
-      confirmedBookings = newConfirmedBookings;
-      isLoading = false;
-    });
+      // 🔔 إشعار محلي إذا وُجدت طلبات جديدة (اختياري)
+      if (pendingBookings.isNotEmpty) {
+        _showLocalNotification();
+      }
+
+    } catch (e) {
+      setState(() => isLoading = false);
+      Get.snackbar("Error", "Failed to load bookings from server");
+    }
   }
 
-
+// تعديل دالة التحديث لتستخدم السيرفر فعلياً
   void _updateBookingStatus(int bookingId, String status) async {
-    // PUT /api/bookings/{id}
-    // body: { status: confirmed | rejected }
-
     setState(() => isLoading = true);
-    await Future.delayed(Duration(seconds: 1));
-    await _loadBookings();
-  }
 
+    bool success = await BookingService.updateBookingStatus(bookingId, status);
+
+    if (success) {
+      Get.snackbar("Success", "Status updated to $status");
+      await _loadBookings(); // إعادة تحميل القائمة بعد التحديث
+    } else {
+      setState(() => isLoading = false);
+      Get.snackbar("Error", "Failed to update status");
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(

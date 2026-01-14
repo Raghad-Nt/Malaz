@@ -7,6 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled3/OwnerDashBoard.dart';
 import 'package:untitled3/signin.dart';
+
+import 'HomeScreen.dart';
+import 'LanguagePage.dart';
 // import 'package:firebase_core/firebase_core.dart';
 // import 'firebase_options.dart';
 
@@ -45,30 +48,40 @@ class _LoginPageState extends State<Login> {
     String? fcmToken = await FirebaseMessaging.instance.getToken();
 
     if (fcmToken != null) {
-      final response = await http.post(
-        Uri.parse('http://10.0.2.2:8000/api/update-fcm-token'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $authToken', // هذا هو الربط الحقيقي
-        },
-        body: json.encode({'fcm_token': fcmToken}),
-      );
+      try {
+        final response = await http.post(
+          Uri.parse('http://10.0.2.2:8000/api/store-fcm-token'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json', // أضيفي هذا السطر ضروري جداً
+            'Authorization': 'Bearer $authToken',
+          },
+          body: json.encode({'fcm_token': fcmToken}),
+        );
 
-      if (response.statusCode == 200) {
-        print("token saved in database successfully");
-      } else {
-        print("saving in database failed ${response.body}");
+        if (response.statusCode == 200) {
+          print("token saved in database successfully");
+        } else {
+          // سيطبع لكِ هنا سبب الرفض الحقيقي من لارافل
+          print("saving in database failed status: ${response.statusCode}");
+          print("Response body: ${response.body}");
+        }
+      } catch (e) {
+        print("Error syncing token: $e");
       }
     }
   }
 
   Future<void> loginUser(String mobile, String password) async {
+
+    String? fcmToken = await FirebaseMessaging.instance.getToken();
+
     try {
       print("Trying to login with: $mobile"); // للتأكد أن الدالة بدأت
 
       final response = await http.post(
         Uri.parse('http://10.0.2.2:8000/api/login'),
-        body: {'mobile': mobile, 'password': password},
+        body: {'mobile': mobile, 'password': password,'fcm_token': fcmToken ?? ""},
       ).timeout(const Duration(seconds: 10)); // إضافة مهلة زمنية
 
       print("Response Status: ${response.statusCode}");
@@ -92,7 +105,9 @@ class _LoginPageState extends State<Login> {
           Get.offAll(() => OwnerDashboardPage());
         } else if (userRole == 'tenant') {
           // Get.offAll(() => TenantHomePage()); // وجهيه لصفحة المستأجر
+          Get.offAll(() => HomeScreen());
           Get.snackbar("Welcome", "Logged in as Tenant");
+
         } else if (userRole == 'admin') {
           // Get.offAll(() => AdminDashboard()); // وجهيه لصفحة الآدمن
           Get.snackbar("Welcome", "Logged in as Admin");
@@ -130,8 +145,20 @@ class _LoginPageState extends State<Login> {
               color: Colors.white
           ),),
         backgroundColor: Colors.brown,
+
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.language, color: Colors.white),
+            onPressed: () {
+              // الانتقال لصفحة اللغة مع إمكانية الرجوع
+              Get.to(() => LanguagePage());
+            },
+          ),
+        ],
       ),
-      body: Padding(
+
+      body:
+      Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

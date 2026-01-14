@@ -4,6 +4,7 @@ import 'package:untitled3/AddEditApartmentPage.dart';
 import 'package:untitled3/OwnerReviewScreen.dart';
 import 'package:untitled3/WalletPage.dart';
 import '../models/apartment.dart';
+import 'ApartmentService.dart';
 
 class ApartmentsListPage extends StatefulWidget {
   @override
@@ -24,6 +25,7 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
   List<String> selectedFeatures = [];
   String status = 'available';
 
+  bool _isLoading = true;
   // we bring them from back end tabark
   final List<String> provinces = ['Damascus','Draa','aleppo','Hama'];
   final List<String> cities = ['ebtta','Hrak','Mazza','Souk'];
@@ -32,84 +34,24 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
   @override
   void initState() {
     super.initState();
-    _loadMockData(); // تحميل بيانات تجريبية
+    _fetchApartments(); //
   }
 
-  // دالة لتحميل بيانات تجريبية
-  void _loadMockData() {
-    setState(() {
-      apartments = [
-        Apartment(
-          id: 1,
-          title: 'flat in Mazza',
-          description: '3 rooms',
-          price: 3000,
-          location: 'Mazza near Al_Akrams mosque',
-          province: 'Damascus',
-          city: 'Mazza',
-          features: ['pool','balcony'],
-          status: 'available',
-          images: [
-            'https://picsum.photos/300/200?random=1',
-            'https://picsum.photos/300/200?random=2'
-          ],
-          ownerId: 1,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ),
-        Apartment(
-          id: 2,
-          title: 'flat in Aleppo',
-          description: '4 rooms , 200 m*m',
-          price: 4000,
-          location: 'Al Azizei',
-          province: 'Aleppo',
-          city: 'Aleppo',
-          features: ['lift','balcony'],
-          status: 'booked',
-          images: ['https://picsum.photos/300/200?random=3'],
-          ownerId: 1,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ),
-        Apartment(
-          id: 3,
-          title: 'cheap flat in draa',
-          description: 'new flat ,cheap price',
-          price: 1500,
-          location: 'Nawa near sharafs center',
-          province: 'Draa',
-          city: 'Nawa',
-          features: ['internet','garden'],
-          status: 'available',
-          images: ['https://picsum.photos/300/200?random=4'],
-          ownerId: 2,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ),
-        Apartment(
-          id: 4,
-          title: 'big flat in Hama',
-          description: '8 rooms for a big family',
-          price: 5500,
-          location: 'al souk ,Hama center',
-          province: 'Hama',
-          city: 'Souk',
-          features: ['balcony'],
-          status: 'available',
-          images: [
-            'https://picsum.photos/300/200?random=5',
-            'https://picsum.photos/300/200?random=6'
-          ],
-          ownerId: 1,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ),
-      ];
-      filteredApartments = apartments;
-    });
+  //
+  Future<void> _fetchApartments() async {
+    setState(() => isLoading = true); // إظهار مؤشر التحميل
+    try {
+      List<Apartment> data = await ApartmentService.getApartments();
+      setState(() {
+        apartments = data;
+        filteredApartments = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() => isLoading = false);
+      print("Fetch Error: $e");
+    }
   }
-
   void applyFilters() {
     setState(() {
       filteredApartments = apartments.where((apartment) {
@@ -183,145 +125,157 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            'My apartments'.tr,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 22,
-              color: Colors.white,
-            ),
+      appBar: AppBar(
+        title: Text(
+          'My apartments'.tr,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+            color: Colors.white,
           ),
-          centerTitle: true,
-          backgroundColor: Colors.brown,
-          actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.star,
-                color: Colors.amber,
-                size: 30,
-              ),
-              tooltip: "reviews".tr,
-              onPressed: () => goToOwnerReviews(context),
-            ),
-
-
-            IconButton(
-              icon: Icon(
-                showFilters ? Icons.filter_alt_off : Icons.filter_alt,
-                color: Colors.white,
-              ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.brown,
+        actions: [
+          IconButton(
+              icon: Icon(Icons.refresh),
               onPressed: () {
-                setState(() => showFilters = !showFilters);
+                // هنا تستدعين الدالة التي تجلب البيانات من السيرفر
+                _fetchApartments();
+                Get.snackbar("تحديث", "تم تحديث البيانات");
               },
             ),
-          ],
-        ),
 
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => AddEditApartmentPage(),
-              ),
-            );
-          },
-          icon: Icon(Icons.add, color: Colors.white),
-          label: Text(
-            'add new flat'.tr,
-            style: TextStyle(color: Colors.white),
+          IconButton(
+            icon: const Icon(
+              Icons.star,
+              color: Colors.amber,
+              size: 30,
+            ),
+            tooltip: "reviews".tr,
+            onPressed: () => goToOwnerReviews(context),
           ),
-          backgroundColor: Colors.brown,
-        ),
 
-        body: Column(
-            children: [
-            // قسم الفلاتر (قابل للطي)
-            if (showFilters) _buildFiltersSection(),
 
-    // عداد النتائج
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'output: ${filteredApartments.length}'.tr,
-                      style: TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.bold,
-    color: Colors.grey[700],
-    ),
-    ),
-    if (filteredApartments.length != apartments.length)
-    TextButton(
-    onPressed: resetFilters,
-    child: Text(
-    'show all'.tr,
-    style: TextStyle(color: Colors.brown),
-    ),
-    ),
-    ],
-    ),
-    ),
-
-    // قسم القائمة
-    Expanded(
-    child: filteredApartments.isEmpty
-    ? Center(
-    child: Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-    Icon(
-    Icons.apartment,
-    size: 80,
-    color: Colors.grey[400],
-    ),
-    SizedBox(height: 20),
-
-      Text(
-        'no flats'.tr,
-        style: TextStyle(
-          fontSize: 18,
-          color: Colors.grey,
-        ),
+          IconButton(
+            icon: Icon(
+              showFilters ? Icons.filter_alt_off : Icons.filter_alt,
+              color: Colors.white,
+            ),
+            onPressed: () {
+              setState(() => showFilters = !showFilters);
+            },
+          ),
+        ],
       ),
-      SizedBox(height: 10),
-      Text(
-        'change filters'.tr,
-        style: TextStyle(color: Colors.grey),
-      ),
-    ],
-    ),
-    )
-        : ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      itemCount: filteredApartments.length,
-      itemBuilder: (context, index) {
-        return _buildApartmentCard(filteredApartments[index]);
-      },
-    ),
-    ),
-            ],
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddEditApartmentPage(),
+            ),
+          );
+          if (result == true) {
+            _fetchApartments();
+          }
+        },
+        icon: Icon(Icons.add, color: Colors.white),
+        label: Text(
+          'add new flat'.tr,
+          style: TextStyle(color: Colors.white),
         ),
+        backgroundColor: Colors.brown,
+      ),
+
+      body: Column(
+        children: [
+          // قسم الفلاتر (قابل للطي)
+          if (showFilters) _buildFiltersSection(),
+
+          // عداد النتائج
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'output: ${filteredApartments.length}'.tr,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey[700],
+                  ),
+                ),
+                if (filteredApartments.length != apartments.length)
+                  TextButton(
+                    onPressed: resetFilters,
+                    child: Text(
+                      'show all'.tr,
+                      style: TextStyle(color: Colors.brown),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // قسم القائمة
+          Expanded(
+            child: filteredApartments.isEmpty
+                ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.apartment,
+                    size: 80,
+                    color: Colors.grey[400],
+                  ),
+                  SizedBox(height: 20),
+
+                  Text(
+                    'no flats'.tr,
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'change filters'.tr,
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ],
+              ),
+            )
+                : ListView.builder(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              itemCount: filteredApartments.length,
+              itemBuilder: (context, index) {
+                return _buildApartmentCard(filteredApartments[index]);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildFiltersSection() {
     return Card(
-        margin: EdgeInsets.all(10),
-        elevation: 5,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-              Row(
+      margin: EdgeInsets.all(10),
+      elevation: 5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
@@ -403,237 +357,211 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
               },
             ),
 
-                SizedBox(height: 20),
+            SizedBox(height: 20),
 
-                // فلتر السعر
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Price'.tr,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'from $minPrice to $maxPrice dollar '.tr,
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                    RangeSlider(
-                      values: RangeValues(minPrice, maxPrice),
-                      min: 0,
-                      max: 10000,
-                      divisions: 20,
-                      labels: RangeLabels(
-                        '${minPrice.round()}',
-                        '${maxPrice.round()}',
-                      ),
-                      onChanged: (values) {
-                        setState(() {
-                          minPrice = values.start;
-                          maxPrice = values.end;
-                        });
-                      },
-                    ),
-                  ],
+            // فلتر السعر
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Price'.tr,
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-
-                SizedBox(height: 15),
-
-                // فلتر المميزات
-                Text('features :'.tr, style: TextStyle(fontWeight: FontWeight.bold)),
-                SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: features.map((feature) {
-                    return ChoiceChip(
-                      label: Text(feature),
-                      selected: selectedFeatures.contains(feature),
-                      onSelected: (selected) {
-                        setState(() {
-                          if (selected) {
-                            selectedFeatures.add(feature);
-                          } else {
-                            selectedFeatures.remove(feature);
-                          }
-                        });
-                      },
-                      selectedColor: Colors.blue[100],
-                      backgroundColor: Colors.grey[100],
-                      labelStyle: TextStyle(
-                        color: selectedFeatures.contains(feature)
-                            ? Colors.brown
-                            : Colors.grey[700],
-                      ),
-                    );
-                  }).toList(),
+                SizedBox(height: 5),
+                Text(
+                  'from $minPrice to $maxPrice dollar '.tr,
+                  style: TextStyle(color: Colors.grey[600]),
                 ),
-
-                SizedBox(height: 25),
-
-                // أزرار التطبيق
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: applyFilters,
-                        icon: Icon(Icons.check, color: Colors.white),
-                        label: Text(
-                          'flutter'.tr,
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          padding: EdgeInsets.symmetric(vertical: 15),
-                          backgroundColor: Colors.brown,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _goToWallet  ,
-                        icon: Icon(Icons.check, color: Colors.white),
-                        label: Text(
-                          'Go to Wallet'.tr,
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          padding: EdgeInsets.symmetric(vertical: 15),
-                          backgroundColor: Colors.brown,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: resetFilters,
-                        icon: Icon(Icons.refresh),
-                        label: Text('reset'.tr),
-                        style: OutlinedButton.styleFrom(
-                          padding: EdgeInsets.symmetric(vertical: 15),
-                          side: BorderSide(color: Colors.grey),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                RangeSlider(
+                  values: RangeValues(minPrice, maxPrice),
+                  min: 0,
+                  max: 10000,
+                  divisions: 20,
+                  labels: RangeLabels(
+                    '${minPrice.round()}',
+                    '${maxPrice.round()}',
+                  ),
+                  onChanged: (values) {
+                    setState(() {
+                      minPrice = values.start;
+                      maxPrice = values.end;
+                    });
+                  },
                 ),
               ],
             ),
+
+            SizedBox(height: 15),
+
+            // فلتر المميزات
+            Text('features :'.tr, style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: features.map((feature) {
+                return ChoiceChip(
+                  label: Text(feature),
+                  selected: selectedFeatures.contains(feature),
+                  onSelected: (selected) {
+                    setState(() {
+                      if (selected) {
+                        selectedFeatures.add(feature);
+                      } else {
+                        selectedFeatures.remove(feature);
+                      }
+                    });
+                  },
+                  selectedColor: Colors.blue[100],
+                  backgroundColor: Colors.grey[100],
+                  labelStyle: TextStyle(
+                    color: selectedFeatures.contains(feature)
+                        ? Colors.brown
+                        : Colors.grey[700],
+                  ),
+                );
+              }).toList(),
+            ),
+
+            SizedBox(height: 25),
+
+            // أزرار التطبيق
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: applyFilters,
+                    icon: Icon(Icons.check, color: Colors.white),
+                    label: Text(
+                      'filter'.tr,
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 15),
+                      backgroundColor: Colors.brown,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _goToWallet  ,
+                    icon: Icon(Icons.check, color: Colors.white),
+                    label: Text(
+                      'Go to Wallet'.tr,
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 15),
+                      backgroundColor: Colors.brown,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: resetFilters,
+                    icon: Icon(Icons.refresh),
+                    label: Text('reset'.tr),
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 15),
+                      side: BorderSide(color: Colors.grey),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
+      ),
     );
   }
 
   Widget _buildApartmentCard(Apartment apartment) {
     return Card(
-        margin: EdgeInsets.only(bottom: 15, left: 5, right: 5),
-        elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => AddEditApartmentPage(apartment: apartment),
+      margin: EdgeInsets.only(bottom: 15, left: 5, right: 5),
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddEditApartmentPage(apartment: apartment),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(15),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // صورة الشقة
+              Container(
+                width: 120,
+                height: 120,
+                clipBehavior: Clip.antiAlias, // لقص الزوايا
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
+                child: Image.network(
+                  apartment.images.isNotEmpty
+                      ? (apartment.images.first.startsWith('http')
+                      ? apartment.images.first
+                      : "http://10.0.2.2:8000/storage/${apartment.images.first}")
+                      : 'https://via.placeholder.com/150',
+                  fit: BoxFit.cover,
+                  // هنا ميزة Image.network في التعامل مع الأخطاء:
+                  errorBuilder: (context, error, stackTrace) => Icon(Icons.broken_image, size: 50),
                 ),
-              );
-            },
-            borderRadius: BorderRadius.circular(15),
-            child: Padding(
-                padding: const EdgeInsets.all(15),
-                child: Row(
+              ),
+
+              SizedBox(width: 15),
+
+              // تفاصيل الشقة
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                  // صورة الشقة
-                  Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    image: DecorationImage(
-                      image: NetworkImage(
-                        apartment.images.isNotEmpty
-                            ? apartment.images.first
-                            : 'https://picsum.photos/300/200?random=8',
-                      ),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  child: apartment.images.length > 1
-                      ? Align(
-                    alignment: Alignment.topLeft,
-                    child: Container(
-                      margin: EdgeInsets.all(5),
-                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.photo_library, size: 12, color: Colors.white),
-                          SizedBox(width: 3),
-                          Text(
-                            '${apartment.images.length}',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                      : null,
-                ),
-
-                SizedBox(width: 15),
-
-                // تفاصيل الشقة
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
                     Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                  Expanded(
-                  child: Text(
-                  apartment.title,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                    icon: Icon(Icons.edit, color: Colors.brown, size: 20),
-                    onPressed: () {
-                      Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                AddEditApartmentPage(apartment: apartment),
-
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            apartment.title,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                      );
-                    },
-                ),
-                    ],
-                  ),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.edit, color: Colors.brown, size: 20),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    AddEditApartmentPage(apartment: apartment),
+
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
 
                     SizedBox(height: 5),
 
@@ -698,64 +626,64 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
 
                     // حالة الشقة
                     Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                    Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: apartment.status == 'available'.tr
-                          ? Colors.green[50]
-                          : Colors.orange[50],
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: apartment.status == 'available'.tr
-                            ? Colors.green.shade100
-                            : Colors.orange.shade100,
-                      ),
-                    ),
-                    child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                    Icon(
-                    apartment.status == 'available'.tr
-                        ? Icons.check_circle
-                        : Icons.do_not_disturb_on,
-                      size: 14,
-                      color: apartment.status == 'available'.tr
-                          ? Colors.brown
-                          : Colors.white,
-                    ),
-                          SizedBox(width: 5),
-                          Text(
-                            apartment.status == 'available'.tr ? 'available'.tr : 'unavailable'.tr,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: apartment.status == 'available'.tr
+                                ? Colors.green[50]
+                                : Colors.orange[50],
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
                               color: apartment.status == 'available'.tr
-                                  ? Colors.brown
-                                  : Colors.white,
+                                  ? Colors.green.shade100
+                                  : Colors.orange.shade100,
                             ),
                           ),
-                        ],
-                    ),
-                    ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                apartment.status == 'available'.tr
+                                    ? Icons.check_circle
+                                    : Icons.do_not_disturb_on,
+                                size: 14,
+                                color: apartment.status == 'available'.tr
+                                    ? Colors.brown
+                                    : Colors.white,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                apartment.status == 'available'.tr ? 'available'.tr : 'unavailable'.tr,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: apartment.status == 'available'.tr
+                                      ? Colors.brown
+                                      : Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
-                          Text(
-                            'number  ${apartment.id}'.tr,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
+                        Text(
+                          'number  ${apartment.id}'.tr,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
                           ),
-                        ],
+                        ),
+                      ],
                     ),
-                    ],
-                  ),
-                ),
                   ],
                 ),
-            ),
+              ),
+            ],
+          ),
         ),
+      ),
     );
   }
 }

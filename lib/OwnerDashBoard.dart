@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled3/ApartmentsListPage.dart';
 import 'package:untitled3/OwnerBookingPage.dart';
 import 'package:untitled3/OwnerReviewScreen.dart';
 import 'package:untitled3/WalletPage.dart';
 import 'package:untitled3/theme_controller.dart';
+
+import 'login.dart';
 
 /// ------------------------------------------------------
 /// 🏠 Owner Dashboard Page
@@ -43,6 +46,25 @@ class OwnerDashboardPage extends StatelessWidget {
     final int totalApartments = 7;
     final double averageRating = 4.6;
 
+    Future<void> logout(BuildContext context) async {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+
+      // 1. مسح البيانات المحفوظة محلياً في الموبايل
+      await prefs.remove('auth_token');
+      await prefs.remove('user_role');
+      await prefs.setBool('is_logged_in', false);
+
+      // 2. توجيه المستخدم لصفحة تسجيل الدخول ومسح التاريخ (لضمان عدم رجوعه بالخلف)
+      Get.offAll(() => Login());
+
+      Get.snackbar(
+          "Logout".tr,
+          "Logged out successfully".tr,
+          backgroundColor: Colors.green,
+          colorText: Colors.white
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Owner Dashboard'.tr),
@@ -54,10 +76,15 @@ class OwnerDashboardPage extends StatelessWidget {
       onPressed: () {
         Get.find<ThemeController>().toggleTheme();
       },
-    )
-    ],
+    ),
+          IconButton(
+            icon: Icon(Icons.logout),
+            onPressed: () => logout(context),
+          ),
+        ],
       ),
-      body: Padding(
+      body:SingleChildScrollView(
+      child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,6 +195,7 @@ class OwnerDashboardPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

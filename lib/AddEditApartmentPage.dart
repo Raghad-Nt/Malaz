@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/apartment.dart';
+import 'ApartmentService.dart';
 
 class AddEditApartmentPage extends StatefulWidget {
   final Apartment? apartment;
@@ -21,6 +25,22 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
   late TextEditingController _locationController;
   late TextEditingController _provinceController;
   late TextEditingController _cityController;
+
+  // أضيفي هذه المتغيرات في بداية الكلاس _AddEditApartmentPageState
+  List<File> _pickedImageFiles = []; // لتخزين الصور المختارة من الجهاز
+  bool _isLoading = false;
+
+  // دالة بسيطة لاختيار الصور (أضيفيها للكلاس)
+  Future<void> _pickImages() async {
+    final ImagePicker picker = ImagePicker();
+    final List<XFile> images = await picker.pickMultiImage();
+
+    if (images.isNotEmpty) {
+      setState(() {
+        _pickedImageFiles = images.map((xfile) => File(xfile.path)).toList();
+      });
+    }
+  }
 
   String _status = 'available';
   List<String> _selectedFeatures = [];
@@ -57,63 +77,94 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
       _images = List.from(widget.apartment!.images);
     }
   }
+// داخل كلاس _AddEditApartmentPageState
 
   Future<void> _saveApartment() async {
     if (_formKey.currentState!.validate()) {
-      // إنشاء كائن الشقة
-      Apartment apartment = Apartment(
-        id: widget.apartment?.id,
+      setState(() => _isLoading = true);
+
+      // تجهيز البيانات
+      Apartment apartmentData = Apartment(
+        id: widget.apartment?.id, // مهم جداً: إذا كان null سيعرف السيرفس أنها إضافة
         title: _titleController.text,
         description: _descriptionController.text,
         price: double.parse(_priceController.text),
-        location: _locationController.text,
         province: _provinceController.text,
         city: _cityController.text,
+        location: _locationController.text,
         features: _selectedFeatures,
         status: _status,
-        images: _images,
+        images: [],
       );
 
-      // هنا سيتم إرسال البيانات إلى API
       try {
-        // محاكاة API call
-        await Future.delayed(Duration(seconds: 1));
+        bool success;
 
-        // نجاح الحفظ
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              widget.apartment == null
-                  ? 'flat added successfully'.tr
-                  : 'flat ubdated successfully'.tr,
-            ),
-            backgroundColor: Colors.brown,
-          ),
-        );
+        // الشرط الجوهري: إذا كان widget.apartment ليس null فهذا يعني "تعديل"
+        if (widget.apartment != null) {
+          print("جاري التعديل للشقة رقم: ${widget.apartment!.id}");
+          success = await ApartmentService.updateApartment(apartmentData, _pickedImageFiles);
+        } else {
+          print("جاري إضافة شقة جديدة");
+          success = await ApartmentService.addApartment(apartmentData, _pickedImageFiles);
+        }
 
-        Navigator.pop(context, apartment);
+        if (success) {
+          Get.snackbar("نجاح", "تمت العملية بنجاح", backgroundColor: Colors.green);
+          Navigator.pop(context, true); // إرسال true لتحديث القائمة
+        } else {
+          Get.snackbar("فشل", "السيرفر رفض الطلب، تأكد من البيانات", backgroundColor: Colors.red);
+        }
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('something went wrong'.tr),
-            backgroundColor: Colors.red,
-          ),
-        );
+        print("Error: $e");
+        Get.snackbar("خطأ", "حدث خطأ غير متوقع", backgroundColor: Colors.orange);
+      } finally {
+        setState(() => _isLoading = false);
       }
     }
+  }
+
+  void _confirmDelete(BuildContext context) {
+    Get.defaultDialog(
+      title: "حذف الشقة",
+      middleText: "هل أنت متأكد من رغبتك في حذف هذه الشقة؟ لا يمكن التراجع عن هذا الإجراء.",
+      textConfirm: "نعم، احذف",
+      textCancel: "إلغاء",
+      confirmTextColor: Colors.white,
+      onConfirm: () async {
+        Get.back(); // إغلاق الدايلوج
+        setState(() => _isLoading = true);
+
+        bool success = await ApartmentService.deleteApartment(widget.apartment!.id!);
+
+        if (success) {
+          Get.snackbar("نجاح", "تم حذف الشقة بنجاح", backgroundColor: Colors.green, colorText: Colors.white);
+          Navigator.pop(context, true); // العودة للخلف مع تحديث القائمة
+        } else {
+          Get.snackbar("خطأ", "فشل حذف الشقة، حاول مجدداً", backgroundColor: Colors.red, colorText: Colors.white);
+        }
+
+        setState(() => _isLoading = false);
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        // تم دمج العناوين والأزرار في AppBar واحد صحيح
         title: Text(
-          widget.apartment == null
-              ? 'add new flat'.tr
-              : 'flat update'.tr,
+          widget.apartment == null ? 'add new flat'.tr : 'flat update'.tr,
         ),
         centerTitle: true,
         actions: [
+          // إظهار زر الحذف فقط عند التعديل (إذا كانت الشقة موجودة)
+          if (widget.apartment != null)
+            IconButton(
+              icon: Icon(Icons.delete, color: Colors.red),
+              onPressed: () => _confirmDelete(context),
+            ),
           IconButton(
             icon: Icon(Icons.save),
             onPressed: _saveApartment,
@@ -241,6 +292,26 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
                 ),
               ),
 
+              SizedBox(height: 25),
+
+              // أضيفي هذا الكود داخل الـ Column في الـ build
+              Text(
+                'flat images:'.tr,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              SizedBox(height: 10),
+              ElevatedButton.icon(
+                onPressed: _pickImages,
+                icon: Icon(Icons.photo_library),
+                label: Text('choose images'.tr),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.grey[200], foregroundColor: Colors.black),
+              ),
+// عرض عدد الصور المختارة إن وجدت
+              if (_pickedImageFiles.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
+                  child: Text('${_pickedImageFiles.length} images selected'),
+                ),
               SizedBox(height: 25),
 
               // حالة العقار

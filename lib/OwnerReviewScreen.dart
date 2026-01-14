@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
 
+import 'ApartmentService.dart';
+
 /// شاشة عرض تقييمات المستأجرين للمالك
 /// ----------------------------------------------------
 /// 🔹 هذه الشاشة جاهزة للربط مع الباك لاحقًا
@@ -18,7 +20,6 @@ class OwnerReviewsScreen extends StatefulWidget {
 }
 
 class _OwnerReviewsScreenState extends State<OwnerReviewsScreen> {
-
   /// ----------------------------------------------------
   /// 📌 متغيرات الحالة
   /// ----------------------------------------------------
@@ -42,8 +43,7 @@ class _OwnerReviewsScreenState extends State<OwnerReviewsScreen> {
   /// ضع رابط الـ API الأساسي هنا
   /// مثال:
   /// https://example.com/api
-  final String baseUrl = "PUT_API_BASE_URL_HERE";
-
+  final String baseUrl = "http://10.0.2.2:8000/api"; // الرابط الصحيح
   /// ضع التوكن الحقيقي للمستخدم (المالك)
   final String token = "PUT_USER_TOKEN_HERE";
 
@@ -62,8 +62,11 @@ class _OwnerReviewsScreenState extends State<OwnerReviewsScreen> {
   /// GET /owner/apartments
   /// ----------------------------------------------------
   Future<void> fetchApartments() async {
+
+    String? token = await ApartmentService.getToken();
+
     final response = await http.get(
-      Uri.parse("$baseUrl/owner/apartments"),
+      Uri.parse("$baseUrl/apartments"),
       headers: {
         "Authorization": "Bearer $token",
         "Accept": "application/json",

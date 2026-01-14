@@ -12,6 +12,8 @@ import 'package:untitled3/login.dart';
 import 'package:untitled3/main.dart'; // تأكدي أن متغير notifications معرف هنا
 import 'package:http/http.dart' as http;
 
+import 'LanguagePage.dart';
+
 class SignIn extends StatefulWidget {
   const SignIn({super.key});
 
@@ -173,6 +175,16 @@ class _SignInPageState extends State<SignIn> {
       appBar: AppBar(
         title: Text("Sign Up".tr, style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.brown,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.language, color: Colors.white),
+            onPressed: () {
+              // الانتقال لصفحة اللغة مع إمكانية الرجوع
+              Get.to(() => LanguagePage());
+            },
+          ),
+        ],
+
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

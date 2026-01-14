@@ -11,6 +11,15 @@ class LanguagePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: Text("Language".tr,
+          style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.white
+          ),),
+        backgroundColor: Colors.brown,
+      ),
+
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
