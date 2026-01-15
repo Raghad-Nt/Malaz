@@ -39,9 +39,11 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
 
   //
   Future<void> _fetchApartments() async {
-    setState(() => isLoading = true); // إظهار مؤشر التحميل
+    print("--- بدأت عملية جلب البيانات ---"); // إضافة طباعة للتأكد أن الدالة تعمل
+    setState(() => isLoading = true);
     try {
       List<Apartment> data = await ApartmentService.getApartments();
+      print("عدد الشقق المستلمة: ${data.length}"); // طباعة العدد
       setState(() {
         apartments = data;
         filteredApartments = data;
@@ -49,54 +51,56 @@ class _ApartmentsListPageState extends State<ApartmentsListPage> {
       });
     } catch (e) {
       setState(() => isLoading = false);
-      print("Fetch Error: $e");
+      print("خطأ أثناء الجلب (Fetch Error): $e"); // هنا سيظهر الخطأ إن وجد
     }
   }
-  void applyFilters() {
-    setState(() {
-      filteredApartments = apartments.where((apartment) {
-        bool matches = true;
+  void applyFilters() async {
+    setState(() => isLoading = true);
+    try {
+      // طلب البيانات من السيرفر مع إرسال القيم المحددة في الواجهة
+      List<Apartment> data = await ApartmentService.getApartments(
+        province: selectedProvince,
+        city: selectedCity,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+      );
 
-        // فلتر المحافظة
-        if (selectedProvince != null && apartment.province != selectedProvince) {
-          matches = false;
-        }
-
-        // فلتر المدينة
-        if (selectedCity != null && apartment.city != selectedCity) {
-          matches = false;
-        }
-
-        // فلتر السعر
-        if (apartment.price < minPrice || apartment.price > maxPrice) {
-          matches = false;
-        }
-
-        // فلتر المميزات
-        if (selectedFeatures.isNotEmpty) {
-          for (var feature in selectedFeatures) {
-            if (!apartment.features.contains(feature)) {
-              matches = false;
-              break;
-            }
-          }
-        }
-
-        return matches;
-      }).toList();
-    });
+      setState(() {
+        filteredApartments = data;
+        isLoading = false;
+        showFilters = false; // إغلاق قائمة الفلاتر بعد التطبيق
+      });
+    } catch (e) {
+      setState(() => isLoading = false);
+      Get.snackbar("Error", "فشل تطبيق الفلتر");
+    }
   }
-
-  void resetFilters() {
+  void resetFilters() async {
     setState(() {
       selectedProvince = null;
       selectedCity = null;
       minPrice = 0;
       maxPrice = 5000;
       selectedFeatures.clear();
-      filteredApartments = apartments;
       showFilters = false;
+      isLoading = true; // إظهار مؤشر التحميل أثناء الجلب
     });
+
+    try {
+      // جلب البيانات بدون تمرير أي بارامترات (يرجع الكل)
+      List<Apartment> data = await ApartmentService.getApartments();
+
+      setState(() {
+        apartments = data;
+        filteredApartments = data;
+        isLoading = false;
+      });
+
+      Get.snackbar("إعادة ضبط", "تم استرجاع كافة الشقق المتاحة");
+    } catch (e) {
+      setState(() => isLoading = false);
+      print("Reset Error: $e");
+    }
   }
 
   void goToOwnerReviews(BuildContext context) {

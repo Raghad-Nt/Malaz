@@ -88,12 +88,27 @@ class ApartmentService {
     }
   }
 
-  static Future<List<Apartment>> getApartments() async {
+  static Future<List<Apartment>> getApartments({
+    String? province,
+    String? city,
+    double? minPrice,
+    double? maxPrice,
+  }) async {
     String? token = await getToken();
 
-    // أضفنا ?per_page=100 لنطلب من السيرفر إرسال 100 عنصر دفعة واحدة
+    // بناء الرابط مع الفلاتر
+    // أضفنا per_page=100 للتخلص من مشكلة الـ 10 شقق مؤقتاً
+    String url = "$baseUrl/apartments?per_page=100";
+
+    if (province != null) url += "&province=$province";
+    if (city != null) url += "&city=$city";
+    if (minPrice != null) url += "&min_price=$minPrice";
+    if (maxPrice != null) url += "&max_price=$maxPrice";
+
+    print("Requesting URL: $url"); // للتأكد من شكل الرابط المرسل
+
     final response = await http.get(
-      Uri.parse("$baseUrl/apartments?per_page=100"),
+      Uri.parse(url),
       headers: {
         'Accept': 'application/json',
         'Authorization': 'Bearer $token',
@@ -102,15 +117,17 @@ class ApartmentService {
 
     if (response.statusCode == 200) {
       var responseData = json.decode(response.body);
+      // التعامل مع Pagination: البيانات تكون داخل ['data']['data'] أو ['data'] حسب الـ Controller
+      // إذا استخدمتِ Paginate في Laravel، استخدمي: responseData['data']['data']
+      var list = responseData['data'];
+      if (list is Map && list.containsKey('data')) {
+        list = list['data'];
+      }
 
-      // ملاحظة هامة: بما أنك تستخدمين paginate في الباك-إند
-      // فإن البيانات تكون داخل مفتاح اسمه 'data'
-      List<dynamic> data = responseData['data'];
-
+      List<dynamic> data = list ?? [];
       return data.map((json) => Apartment.fromJson(json)).toList();
     } else {
-      print("Error fetching: ${response.statusCode}");
-      throw Exception("Failed to load apartments");
+      throw Exception("Error: ${response.statusCode}");
     }
   }
   // دالة إضافة شقة جديدة

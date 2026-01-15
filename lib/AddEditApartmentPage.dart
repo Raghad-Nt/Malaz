@@ -64,8 +64,8 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
         TextEditingController(text: widget.apartment?.description ?? '');
     _priceController =
         TextEditingController(text: widget.apartment?.price?.toString() ?? '');
-    _locationController =
-        TextEditingController(text: widget.apartment?.location ?? '');
+    // _locationController =
+    //     TextEditingController(text: widget.apartment?.location ?? '');
     _provinceController =
         TextEditingController(text: widget.apartment?.province ?? '');
     _cityController =
@@ -91,7 +91,7 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
         price: double.parse(_priceController.text),
         province: _provinceController.text,
         city: _cityController.text,
-        location: _locationController.text,
+        //location: _locationController.text,
         features: _selectedFeatures,
         status: _status,
         images: [],
@@ -153,6 +153,7 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.brown,
         // تم دمج العناوين والأزرار في AppBar واحد صحيح
         title: Text(
           widget.apartment == null ? 'add new flat'.tr : 'flat update'.tr,
@@ -280,17 +281,17 @@ class _AddEditApartmentPageState extends State<AddEditApartmentPage> {
                 ],
               ),
 
-              SizedBox(height: 20),
+              //SizedBox(height: 20),
 
               // العنوان التفصيلي
-              TextFormField(
-                controller: _locationController,
-                decoration: InputDecoration(
-                  labelText: 'location'.tr,
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.map),
-                ),
-              ),
+              // TextFormField(
+              //   controller: _locationController,
+              //   decoration: InputDecoration(
+              //     labelText: 'location'.tr,
+              //     border: OutlineInputBorder(),
+              //     prefixIcon: Icon(Icons.map),
+              //   ),
+              // ),
 
               SizedBox(height: 25),
 

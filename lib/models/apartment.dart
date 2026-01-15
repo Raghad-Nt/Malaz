@@ -3,7 +3,7 @@ class Apartment {
   String title;
   String description;
   double price;
-  String location;
+  //String location;
   String province;
   String city;
   List<String> features;
@@ -18,7 +18,7 @@ class Apartment {
     required this.title,
     required this.description,
     required this.price,
-    required this.location,
+    //required this.location,
     required this.province,
     required this.city,
     required this.features,
@@ -53,7 +53,7 @@ class Apartment {
       price: parsePrice(json['price']),
       province: json['province'] ?? '',
       city: json['city'] ?? '',
-      location: json['location'] ?? '',
+      //location: json['location'] ?? '',
       // معالجة الصور والتأكد من أنها قائمة
       images: json['images'] != null
           ? List<String>.from(json['images'].map((i) => i['image_path'] ?? i))
@@ -82,7 +82,7 @@ class Apartment {
       'title': title,
       'description': description,
       'price': price,
-      'location': location,
+      //'location': location,
       'province': province,
       'city': city,
       'features': features,

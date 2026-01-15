@@ -2,16 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
-
 import 'ApartmentService.dart';
 
-/// شاشة عرض تقييمات المستأجرين للمالك
-/// ----------------------------------------------------
-/// 🔹 هذه الشاشة جاهزة للربط مع الباك لاحقًا
-/// 🔹 حاليًا لن تعمل حتى يتم:
-///    1. وضع رابط الـ API الصحيح
-///    2. تمرير التوكن الحقيقي
-///    3. التأكد من وجود Endpoints
 class OwnerReviewsScreen extends StatefulWidget {
   const OwnerReviewsScreen({super.key});
 
@@ -20,93 +12,83 @@ class OwnerReviewsScreen extends StatefulWidget {
 }
 
 class _OwnerReviewsScreenState extends State<OwnerReviewsScreen> {
-  /// ----------------------------------------------------
-  /// 📌 متغيرات الحالة
-  /// ----------------------------------------------------
-
-  /// قائمة شقق المالك (تأتي من الباك)
   List apartments = [];
-
-  /// قائمة التقييمات (تأتي من الباك)
   List reviews = [];
-
-  /// الشقة المختارة حاليًا
   String? selectedApartmentId;
-
-  /// حالة التحميل
   bool loading = false;
+  bool apartmentsLoading = true; // حالة تحميل القائمة المنسدلة
 
-  /// ----------------------------------------------------
-  /// 🔗 إعدادات الربط مع الباك
-  /// ----------------------------------------------------
-
-  /// ضع رابط الـ API الأساسي هنا
-  /// مثال:
-  /// https://example.com/api
-  final String baseUrl = "http://10.0.2.2:8000/api"; // الرابط الصحيح
-  /// ضع التوكن الحقيقي للمستخدم (المالك)
-  final String token = "PUT_USER_TOKEN_HERE";
+  final String baseUrl = "http://10.0.2.2:8000/api";
 
   @override
   void initState() {
     super.initState();
-
-    /// 🚀 عند ربط الباك:
-    /// قم باستدعاء هذا التابع لجلب شقق المالك
-    /// fetchApartments();
+    // 🚀 الخطوة الأهم: استدعاء جلب الشقق فور تشغيل الشاشة
+    fetchApartments();
   }
 
-  /// ----------------------------------------------------
-  /// 🏠 جلب شقق المالك
-  /// Endpoint المتوقع:
-  /// GET /owner/apartments
-  /// ----------------------------------------------------
+  // جلب شقق المالك لتعبئة الـ Dropdown
   Future<void> fetchApartments() async {
+    setState(() => apartmentsLoading = true);
+    try {
+      String? token = await ApartmentService.getToken();
+      final response = await http.get(
+        Uri.parse("$baseUrl/apartments"),
+        headers: {
+          "Authorization": "Bearer $token",
+          "Accept": "application/json",
+        },
+      );
 
-    String? token = await ApartmentService.getToken();
-
-    final response = await http.get(
-      Uri.parse("$baseUrl/apartments"),
-      headers: {
-        "Authorization": "Bearer $token",
-        "Accept": "application/json",
-      },
-    );
-
-    if (response.statusCode == 200) {
-      setState(() {
-        apartments = json.decode(response.body)['data'];
-      });
+      if (response.statusCode == 200) {
+        var responseData = json.decode(response.body);
+        setState(() {
+          // جلب المصفوفة من داخل data
+          apartments = responseData['data'] ?? [];
+          apartmentsLoading = false;
+        });
+      } else {
+        setState(() => apartmentsLoading = false);
+        Get.snackbar("خطأ", "فشل جلب قائمة الشقق: ${response.statusCode}");
+      }
+    } catch (e) {
+      setState(() => apartmentsLoading = false);
+      print("Error: $e");
     }
   }
 
-  /// ----------------------------------------------------
-  /// ⭐ جلب تقييمات شقة معينة
-  /// Endpoint المتوقع:
-  /// GET /reviews?apartment_id={id}
-  /// ----------------------------------------------------
+  // جلب تقييمات الشقة المختارة
   Future<void> fetchReviews(String apartmentId) async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      reviews = [];
+    });
 
-    final response = await http.get(
-      Uri.parse("$baseUrl/reviews?apartment_id=$apartmentId"),
-      headers: {
-        "Authorization": "Bearer $token",
-        "Accept": "application/json",
-      },
-    );
+    try {
+      String? token = await ApartmentService.getToken();
+      final response = await http.get(
+        Uri.parse("$baseUrl/reviews?apartment_id=$apartmentId"),
+        headers: {
+          "Authorization": "Bearer $token",
+          "Accept": "application/json",
+        },
+      );
 
-    if (response.statusCode == 200) {
-      setState(() {
-        reviews = json.decode(response.body)['data'];
-        loading = false;
-      });
+      if (response.statusCode == 200) {
+        var responseData = json.decode(response.body);
+        setState(() {
+          reviews = responseData['data'] ?? [];
+          loading = false;
+        });
+      } else {
+        setState(() => loading = false);
+      }
+    } catch (e) {
+      setState(() => loading = false);
+      print("Error fetching reviews: $e");
     }
   }
 
-  /// ----------------------------------------------------
-  /// ⭐ Widget لعرض النجوم حسب التقييم
-  /// ----------------------------------------------------
   Widget buildStars(int rating) {
     return Row(
       children: List.generate(5, (index) {
@@ -125,88 +107,69 @@ class _OwnerReviewsScreenState extends State<OwnerReviewsScreen> {
       appBar: AppBar(
         title: Text("tenant reviews".tr),
         backgroundColor: Colors.brown,
+        actions: [
+          IconButton(onPressed: fetchApartments, icon: Icon(Icons.refresh))
+        ],
       ),
-      body: Padding(
+      body: apartmentsLoading
+          ? Center(child: CircularProgressIndicator()) // مؤشر تحميل القائمة
+          : Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            /// ------------------------------------------------
-            /// 🔽 فلتر اختيار الشقة
-            /// ------------------------------------------------
+            // القائمة المنسدلة
             DropdownButtonFormField<String>(
               value: selectedApartmentId,
               hint: Text("choose flat".tr),
+              decoration: InputDecoration(
+                border: OutlineInputBorder(),
+                filled: true,
+                fillColor: Colors.grey[100],
+              ),
               items: apartments.map<DropdownMenuItem<String>>((apartment) {
                 return DropdownMenuItem(
                   value: apartment['id'].toString(),
-                  child: Text(apartment['title']),
+                  child: Text(apartment['title'] ?? 'No Title'),
                 );
               }).toList(),
-
-              /// ⚠️ عند ربط الباك:
-              /// - يتم تحديث الشقة المختارة
-              /// - ثم جلب التقييمات الخاصة بها
               onChanged: (value) {
-                setState(() {
-                  selectedApartmentId = value;
-                });
-
-                if (value != null) {
-                  fetchReviews(value);
-                }
+                setState(() => selectedApartmentId = value);
+                if (value != null) fetchReviews(value);
               },
             ),
 
             const SizedBox(height: 20),
 
-            /// ------------------------------------------------
-            /// ⏳ مؤشر التحميل
-            /// ------------------------------------------------
             if (loading)
               const Center(child: CircularProgressIndicator()),
 
-            /// ------------------------------------------------
-            /// 📭 لا توجد تقييمات
-            /// ------------------------------------------------
             if (!loading && reviews.isEmpty && selectedApartmentId != null)
-              Text("No reviews for this flat".tr),
+              Center(child: Text("No reviews for this flat".tr)),
 
-            /// ------------------------------------------------
-            /// 📋 قائمة التقييمات
-            /// ------------------------------------------------
             if (!loading && reviews.isNotEmpty)
               Expanded(
                 child: ListView.builder(
                   itemCount: reviews.length,
                   itemBuilder: (context, index) {
                     final review = reviews[index];
-
                     return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
+                      margin: EdgeInsets.only(bottom: 12),
+                      elevation: 2,
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Colors.brown[100],
+                          child: Icon(Icons.person, color: Colors.brown),
+                        ),
+                        title: Text(
+                          review['user']['full_name'] ?? 'Unknown User',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-
-                            /// اسم المستأجر
-                            Text(
-                              review['user']['name'],
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                            const SizedBox(height: 6),
-
-                            /// ⭐ النجوم
-                            buildStars(review['rating']),
-
-                            const SizedBox(height: 6),
-
-                            /// التعليق
+                            buildStars(review['rating'] ?? 0),
+                            SizedBox(height: 4),
                             Text(review['comment'] ?? ''),
                           ],
                         ),

@@ -50,7 +50,7 @@ class _LoginPageState extends State<Login> {
     if (fcmToken != null) {
       try {
         final response = await http.post(
-          Uri.parse('http://10.0.2.2:8000/api/store-fcm-token'),
+          Uri.parse('http://10.0.2.2:8000/api/fcm-token'),
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json', // أضيفي هذا السطر ضروري جداً

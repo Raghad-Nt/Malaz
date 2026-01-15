@@ -123,7 +123,7 @@ class _SignInPageState extends State<SignIn> {
       String? fcmToken = await FirebaseMessaging.instance.getToken();
       print("My FCM Token: $fcmToken");
 
-      var url = Uri.parse('http://10.0.2.2:8001/api/register');
+      var url = Uri.parse('http://10.0.2.2:8000/api/register');
       var request = http.MultipartRequest('POST', url);
       request.headers.addAll({
         'Accept': 'application/json',
